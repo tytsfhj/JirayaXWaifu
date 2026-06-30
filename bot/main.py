@@ -16,6 +16,7 @@ def _load_all_handlers(app: Application):
     from bot.plugins.characters.spawn import get_handlers as spawn_handlers
     from bot.plugins.characters.collection import get_handlers as collection_handlers
     from bot.plugins.characters.admin_chars import get_handlers as admin_char_handlers
+    from bot.plugins.characters.gen import get_handlers as gen_handlers
     from bot.plugins.economy.daily import get_handlers as daily_handlers
     from bot.plugins.economy.shop import get_handlers as shop_handlers
     from bot.plugins.economy.gacha import get_handlers as gacha_handlers
@@ -37,6 +38,7 @@ def _load_all_handlers(app: Application):
 
     all_handlers = (
         start_handlers()
+        + gen_handlers()
         + admin_handlers()
         + admin_char_handlers()
         + spawn_handlers()
