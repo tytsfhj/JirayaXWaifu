@@ -1,0 +1,14 @@
+python-telegram-bot[job-queue]==20.7
+supabase
+redis
+google-generativeai
+together
+Pillow
+python-dotenv
+aiohttp
+httpx
+fuzzywuzzy
+python-Levenshtein
+apscheduler
+pytz
+python-dateutil
