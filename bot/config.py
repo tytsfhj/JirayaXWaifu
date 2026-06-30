@@ -12,7 +12,6 @@ REQUIRED_VARS = [
     "SUPABASE_KEY",
     "REDIS_URL",
     "GEMINI_API_KEY",
-    "TOGETHER_API_KEY",
     "SUPPORT_CHAT",
     "LOG_CHANNEL",
 ]
@@ -33,7 +32,6 @@ SUPABASE_URL: str = os.environ["SUPABASE_URL"]
 SUPABASE_KEY: str = os.environ["SUPABASE_KEY"]
 REDIS_URL: str = os.environ["REDIS_URL"]
 GEMINI_API_KEY: str = os.environ["GEMINI_API_KEY"]
-TOGETHER_API_KEY: str = os.environ["TOGETHER_API_KEY"]
 SUPPORT_CHAT: str = os.environ["SUPPORT_CHAT"]
 LOG_CHANNEL: int = int(os.environ["LOG_CHANNEL"])
 
@@ -66,10 +64,12 @@ MAX_STREAK_BONUS = 500
 
 GEMINI_MODEL_PRIMARY = "gemini-2.0-flash"
 GEMINI_MODEL_FALLBACK = "gemini-2.5-pro"
-TOGETHER_IMAGE_MODEL = "black-forest-labs/FLUX.1-schnell-Free"
+
+# Pollinations.ai — free, no API key required
+POLLINATIONS_WIDTH = 768
+POLLINATIONS_HEIGHT = 1024
 
 GEMINI_DAILY_LIMIT_PER_USER = 50
-TOGETHER_DAILY_LIMIT_PER_USER = 10
 
 AUTO_GEN_INTERVAL_MINUTES = 5
 INACTIVITY_DAYS = 3

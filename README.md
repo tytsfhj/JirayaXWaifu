@@ -68,7 +68,7 @@ Required variables:
 | `SUPABASE_KEY` | Supabase anon or service-role key |
 | `REDIS_URL` | Redis connection URL |
 | `GEMINI_API_KEY` | Google Gemini API key |
-| `TOGETHER_API_KEY` | Together AI API key |
+| ~~`TOGETHER_API_KEY`~~ | Removed — Pollinations.ai needs no key |
 | `SUPPORT_CHAT` | Support group username or chat ID |
 | `LOG_CHANNEL` | Channel ID for error logs (bot must be admin) |
 

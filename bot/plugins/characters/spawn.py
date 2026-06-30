@@ -1,7 +1,10 @@
+import io
 import logging
 import random
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputFile
 from telegram.ext import ContextTypes, CommandHandler, MessageHandler, filters
+
 from bot.cache import (
     get_message_count, increment_message_count, reset_message_count,
     get_spawn_threshold, set_spawn_threshold, get_active_spawn, set_active_spawn,
@@ -26,7 +29,8 @@ def _new_threshold() -> int:
 
 
 async def _try_spawn(chat_id: int, context: ContextTypes.DEFAULT_TYPE):
-    from bot.plugins.characters.ai_gen import generate_character
+    from bot.plugins.characters.ai_gen import generate_character, fetch_image_bytes
+
     char = await get_random_character(exclude_event=False)
     if not char:
         logger.info("No characters in DB — triggering auto-generation")
@@ -41,6 +45,7 @@ async def _try_spawn(chat_id: int, context: ContextTypes.DEFAULT_TYPE):
         "rarity": char["rarity"],
         "image_url": char.get("image_url", ""),
         "series": char.get("series", "Unknown"),
+        "lore": char.get("lore", ""),
     }
     await set_active_spawn(chat_id, spawn_data)
 
@@ -53,7 +58,34 @@ async def _try_spawn(chat_id: int, context: ContextTypes.DEFAULT_TYPE):
     )
 
     try:
-        if char.get("image_url"):
+        # Try image bytes already attached from generation
+        image_bytes: bytes | None = char.get("_image_bytes")
+
+        # If no in-memory bytes and no stored URL, try to fetch fresh
+        if not image_bytes and not char.get("image_url"):
+            status_msg = await context.bot.send_message(
+                chat_id=chat_id,
+                text="🎨 Generating waifu art... please wait!",
+            )
+            image_prompt = (
+                f"Beautiful anime character {char['name']} from {char.get('series', 'anime')}, "
+                f"high quality digital art, detailed illustration"
+            )
+            image_bytes = await fetch_image_bytes(image_prompt)
+            try:
+                await status_msg.delete()
+            except Exception:
+                pass
+
+        if image_bytes:
+            photo_file = InputFile(io.BytesIO(image_bytes), filename="waifu.jpg")
+            await context.bot.send_photo(
+                chat_id=chat_id,
+                photo=photo_file,
+                caption=caption,
+                parse_mode="MarkdownV2",
+            )
+        elif char.get("image_url"):
             await context.bot.send_photo(
                 chat_id=chat_id,
                 photo=char["image_url"],
@@ -61,9 +93,14 @@ async def _try_spawn(chat_id: int, context: ContextTypes.DEFAULT_TYPE):
                 parse_mode="MarkdownV2",
             )
         else:
+            # Fallback: text-only spawn
             await context.bot.send_message(
                 chat_id=chat_id,
-                text=f"✨ *A wild character appeared\\!*\n\nUse `/guess <name>` to catch them\\!",
+                text=(
+                    f"✨ *A wild character appeared\\!*\n\n"
+                    f"Rarity: {rarity_emoji} ||{char['rarity']}||\n\n"
+                    f"🔍 Use `/guess <name>` to catch them\\!"
+                ),
                 parse_mode="MarkdownV2",
             )
     except Exception as e:
@@ -153,7 +190,7 @@ async def guess_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if not matched:
         await message.reply_text(
-            f"❌ Nope! That's not right. Keep trying! 🤔",
+            "❌ Nope! That's not right. Keep trying! 🤔",
             quote=True,
         )
         return
@@ -168,8 +205,13 @@ async def guess_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     db = get_db()
 
-    # Check if user already owns this character
-    existing = db.table("user_characters").select("id").eq("user_id", user.id).eq("character_id", char_id).execute()
+    existing = (
+        db.table("user_characters")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("character_id", char_id)
+        .execute()
+    )
 
     premium = await is_premium(user.id)
     coin_multiplier = 2 if premium else 1
@@ -196,17 +238,20 @@ async def guess_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "affection": 0,
         }).execute()
 
-        # Bonus coins for catching
         bonus = (coin_value // 5) * coin_multiplier
         if bonus > 0:
             await update_user_coins(user.id, bonus)
             await log_transaction(user.id, bonus, f"catch_char_{char_id}")
 
-        # Update rank
         await update_user_rank(user.id)
 
-        # Check wishlist
-        wish = db.table("wishlists").select("id").eq("user_id", user.id).eq("character_id", char_id).execute()
+        wish = (
+            db.table("wishlists")
+            .select("id")
+            .eq("user_id", user.id)
+            .eq("character_id", char_id)
+            .execute()
+        )
         wish_text = "\n🌟 *This was on your wishlist!*" if wish.data else ""
 
         owner_badge = " 👑" if user.id == OWNER_ID else ""

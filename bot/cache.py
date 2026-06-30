@@ -106,8 +106,3 @@ async def get_gemini_usage(user_id: int) -> int:
 async def increment_gemini_usage(user_id: int) -> int:
     return await redis_incr(f"gemini_usage:{user_id}", ttl=86400)
 
-async def get_together_usage(user_id: int) -> int:
-    return await redis_get_int(f"together_usage:{user_id}")
-
-async def increment_together_usage(user_id: int) -> int:
-    return await redis_incr(f"together_usage:{user_id}", ttl=86400)
